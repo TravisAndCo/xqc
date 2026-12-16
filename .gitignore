@@ -3,3 +3,4 @@ claude-mood/*.svg
 claude-mood/index.html
 claude-mood/preview.json
 claude-mood/kept/
+claude-mood/.rounds.json
