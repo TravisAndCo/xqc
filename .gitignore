@@ -1,0 +1,5 @@
+# Checker output of the widget build: pictures, preview and page
+claude-mood/*.svg
+claude-mood/index.html
+claude-mood/preview.json
+claude-mood/kept/
