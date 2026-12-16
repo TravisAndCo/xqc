@@ -97,9 +97,10 @@ const word = (ctx, W, g, root, w) => { const f = ctx.family, s = ctx.state, smal
   const tray = (k, per, kh) => { const T = traysOf(W, g)[k], kw = Math.floor((col - (per - 1) * 8) / per), rows = [];
     for (let i = 0; i < T.length; i += per) rows.push(HStack({ spacing: 8 }, ...T.slice(i, i + per).map(l => Button({ action: "pick", args: { l }, style: "plain", hidden: g.bad.includes(l) }, t(l, 17, "bold", { width: kw, height: kh, textAlign: "center", background: KEY, cornerRadius: 10 })))));
     return VStack({ spacing: 8, align: "leading", ...LEFT }, ...rows); };
-  const said = h => para(W.said ? "You said: " + W.said : "A starter word. Yours come from your own sessions.", 13, 2, h, { weight: "regular", color: GRAY, privacy: !!W.said });   // his own words, or none for a starter word
+  const said = h => para(W.said ? "You said: " + W.said : "", 13, 2, h, { weight: "regular", color: GRAY, privacy: !!W.said, hidden: !W.said });   // his own words; a starter word has none, and the room stays
+  const jump = (icon, label, url) => Link(url, Icon(icon, { label, font: 17, color: GRAY, width: 32, height: 32 }));   // quick access: a key that opens Claude itself
   const O = q ? optsOf(q, g.r, small || mid ? 2 : 3) : [], opt = (i, h) => Button({ action: "answer", args: { i }, style: "plain" }, t(O[i], small ? 13 : 15, "semibold", { height: h, maxWidth: "infinity", background: KEY, cornerRadius: 10 }));
-  const flip = round("smiley", "Show the robot's mood", "mood"), go = (label, h, o = {}) => (R.length ? main(label, "next", undefined, { height: h, ...o }) : main("Robot", "mood", undefined, { height: h, ...o }));
+  const flip = round("smiley", "Show the robot's mood", "mood"), quick = (f === "extraLarge" ? VStack : HStack)({ spacing: f === "extraLarge" ? 7 : 8 }, flip, jump("waveform", "Talk to Claude", "https://claude.ai/new"), jump("code", "Open Claude Code", "https://claude.ai/code")), go = (label, h, o = {}) => (R.length ? main(label, "next", undefined, { height: h, ...o }) : main("Robot", "mood", undefined, { height: h, ...o }));
   const two = (h, top) => [para(q.q, 13, 4, top, { minScale: 0.8 }), Spacer({ minLength: 0 }), opt(0, h), Spacer({ minLength: 6 }), opt(1, h)];   // a bonus question with 2 answers, for small and medium
   const tally = g.done && !q ? (g.n ? g.last : (s.stars || 0) + " stars") : streak ? "Streak " + streak : s.bankN ? "Bank " + s.bankN : "New word daily";   // one short line: the streak while he plays, then the stars, then the bonus score
   if (small) return q ? VStack({ ...root, spacing: 0, align: "leading" }, ...two(32, 50)) : g.done
@@ -113,13 +114,14 @@ const word = (ctx, W, g, root, w) => { const f = ctx.family, s = ctx.state, smal
       : [para(W.clue, 13, 3, 52), Spacer({ minLength: 2 }), HStack({ height: 26, spacing: 6, maxWidth: "infinity" }, blanks(20), hearts), Spacer({ minLength: 4 }), tray(5, 5, 36)])));
   // large and up: the robot with the score beside it, then the clue, his own words, the blanks and two rows of keys
   const info = [second(q ? "Bonus round" : W.field || "Today's word", 13, LEFT), q ? t((g.n + 1) + " of " + rounds, 17, "bold", LEFT) : g.done ? starRow(g, 17) : hearts, second(tally, 13, { ...LEFT, minScale: 0.8 })];
+  const tall = f === "extraLarge", lead = (x, o) => (W.said ? [para(x, 15, 3, 60, o), Spacer({ minLength: 4 }), said(34)] : [para(x, tall ? 20 : 17, 5, tall ? 130 : 98, o)]);   // a starter word has no words of his, so its text is larger and takes that room
   const body = q ? [second(g.n ? g.last : "Which word is it?", 13, { height: 18, ...LEFT }), para(q.q, 15, 3, 60), Spacer({ minLength: 8 }), opt(0, 40), Spacer({ minLength: 8 }), opt(1, 40), Spacer({ minLength: 8 }), opt(2, 40)]
-    : g.done ? [blanks(28, { height: 36 }), Spacer({ minLength: 4 }), para(W.def, 15, 3, 60, { weight: "regular" }), Spacer({ minLength: 4 }), said(34), Spacer({ minLength: 8 }), go("Bonus round", 40, { maxWidth: "infinity" })]
-    : [para(W.clue, 15, 3, 60), Spacer({ minLength: 4 }), said(34), Spacer({ minLength: 6 }), blanks(28, { height: 36 }), Spacer({ minLength: 8 }), tray(12, 6, 40)];
-  if (wide) return HStack({ ...root, spacing: 32 }, VStack({ width: col, maxHeight: "infinity", spacing: 8 }, bot(200), HStack({ spacing: 12, maxWidth: "infinity" }, VStack({ align: "leading", spacing: 4, ...LEFT }, ...info), flip)),
+    : g.done ? [blanks(28, { height: 36 }), Spacer({ minLength: 4 }), ...lead(W.def, { weight: "regular" }), Spacer({ minLength: 8 }), go("Bonus round", 40, { maxWidth: "infinity" })]
+    : [...lead(W.clue), Spacer({ minLength: 6 }), blanks(28, { height: 36 }), Spacer({ minLength: 8 }), tray(12, 6, 40)];
+  if (wide) return HStack({ ...root, spacing: 32 }, VStack({ width: col, maxHeight: "infinity", spacing: 8 }, bot(200), HStack({ spacing: 12, maxWidth: "infinity" }, VStack({ align: "leading", spacing: 4, ...LEFT }, ...info), quick)),
     VStack({ align: "leading", spacing: 0, width: col, maxHeight: "infinity" }, ...body));
   const rb = f === "extraLarge" ? 110 : 72;
-  return VStack({ ...root, spacing: 0, align: "leading" }, HStack({ height: rb, spacing: 12, maxWidth: "infinity" }, bot(rb), VStack({ align: "leading", spacing: 4, ...LEFT }, ...info), flip), Spacer({ minLength: 6 }), ...body); };
+  return VStack({ ...root, spacing: 0, align: "leading" }, HStack({ height: rb, spacing: 12, maxWidth: "infinity" }, bot(rb), VStack({ align: "leading", spacing: 4, ...LEFT }, ...info), quick), Spacer({ minLength: 6 }), ...body); };
 
 widget = {
   layout: 2,
